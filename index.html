@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iniasu 経営ダッシュボード</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(79,70,229,.3);
+    }
+    header h1 { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+    header span { font-size: 13px; opacity: .8; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 20px 24px 0;
+    }
+    .tab {
+      padding: 10px 24px;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      transition: all .15s;
+    }
+    .tab.active {
+      color: var(--primary);
+      background: var(--card);
+      border-bottom-color: var(--primary);
+    }
+    .tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,.6); }
+
+    /* Content */
+    .content {
+      padding: 0 24px 40px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Section header */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 16px;
+    }
+    .section-header h2 { font-size: 16px; font-weight: 700; }
+
+    /* Button */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg); }
+    .btn-danger { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* Stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-card.blue .stat-value { color: var(--info); }
+    .stat-card.yellow .stat-value { color: var(--warning); }
+    .stat-card.green .stat-value { color: var(--success); }
+
+    /* Project table */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px;
+    }
+
+    /* Badge */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-yellow { background: #fef3c7; color: #92400e; }
+    .badge-green { background: #d1fae5; color: #065f46; }
+    .badge-gray { background: #f1f5f9; color: var(--muted); }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+
+    /* Kanban */
+    .kanban {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .kanban-col {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 200px;
+    }
+    .kanban-col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+    .kanban-col-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .col-count {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .kanban-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      cursor: grab;
+      transition: box-shadow .15s, transform .15s;
+      user-select: none;
+    }
+    .kanban-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+    .kanban-card.dragging { opacity: .5; transform: rotate(2deg); cursor: grabbing; }
+    .kanban-card-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .kanban-card-meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+    .kanban-card-actions { display: none; gap: 4px; margin-top: 8px; }
+    .kanban-card:hover .kanban-card-actions { display: flex; }
+
+    .kanban-col.drag-over { background: #e0e7ff; border: 2px dashed var(--primary); }
+    .drop-placeholder {
+      height: 60px;
+      border: 2px dashed #c7d2fe;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 28px;
+      width: 480px;
+      max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      transition: border-color .15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: white;
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+    /* Priority dot */
+    .priority-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .priority-high { background: var(--danger); }
+    .priority-mid { background: var(--warning); }
+    .priority-low { background: var(--success); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>株式会社iniasu 経営ダッシュボード</h1>
+  <span id="today"></span>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('projects')">案件管理</button>
+  <button class="tab" onclick="switchTab('kanban')">タスクボード</button>
+</div>
+
+<div class="content">
+  <!-- 案件管理 -->
+  <div class="panel active" id="panel-projects">
+    <div class="section-header">
+      <h2>案件一覧</h2>
+      <button class="btn btn-primary" onclick="openProjectModal()">＋ 新規案件</button>
+    </div>
+
+    <div class="stats" id="project-stats"></div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>案件名</th>
+            <th>顧客</th>
+            <th>ステータス</th>
+            <th>金額</th>
+            <th>期限</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="project-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- カンバン -->
+  <div class="panel" id="panel-kanban">
+    <div class="section-header">
+      <h2>タスクボード</h2>
+      <button class="btn btn-primary" onclick="openTaskModal()">＋ 新規タスク</button>
+    </div>
+    <div class="kanban" id="kanban-board">
+      <div class="kanban-col" id="col-todo" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'todo')">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">📋 TODO <span class="col-count" id="count-todo">0</span></span>
+        </div>
+        <div class="cards-container" id="cards-todo"></div>
+      </div>
+      <div class="kanban-col" id="col-doing" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'doing')">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">⚡ 進行中 <span class="col-count" id="count-doing">0</span></span>
+        </div>
+        <div class="cards-container" id="cards-doing"></div>
+      </div>
+      <div class="kanban-col" id="col-done" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event,'done')">
+        <div class="kanban-col-header">
+          <span class="kanban-col-title">✅ 完了 <span class="col-count" id="count-done">0</span></span>
+        </div>
+        <div class="cards-container" id="cards-done"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Project Modal -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal">
+    <h3 id="project-modal-title">新規案件を追加</h3>
+    <div class="form-group">
+      <label>案件名 *</label>
+      <input type="text" id="p-name" placeholder="例：ECサイト構築">
+    </div>
+    <div class="form-group">
+      <label>顧客名</label>
+      <input type="text" id="p-client" placeholder="例：株式会社〇〇">
+    </div>
+    <div class="form-group">
+      <label>ステータス</label>
+      <select id="p-status">
+        <option value="提案中">提案中</option>
+        <option value="進行中">進行中</option>
+        <option value="完了">完了</option>
+        <option value="保留">保留</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>金額 (円)</label>
+      <input type="number" id="p-amount" placeholder="0">
+    </div>
+    <div class="form-group">
+      <label>期限</label>
+      <input type="date" id="p-deadline">
+    </div>
+    <div class="form-group">
+      <label>メモ</label>
+      <textarea id="p-memo" placeholder="備考・メモ"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeProjectModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveProject()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <h3 id="task-modal-title">新規タスクを追加</h3>
+    <div class="form-group">
+      <label>タスク名 *</label>
+      <input type="text" id="t-name" placeholder="例：要件定義書を作成する">
+    </div>
+    <div class="form-group">
+      <label>担当者</label>
+      <input type="text" id="t-assignee" placeholder="例：山田太郎">
+    </div>
+    <div class="form-group">
+      <label>優先度</label>
+      <select id="t-priority">
+        <option value="high">高</option>
+        <option value="mid" selected>中</option>
+        <option value="low">低</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>関連案件</label>
+      <input type="text" id="t-project" placeholder="例：ECサイト構築">
+    </div>
+    <div class="form-group">
+      <label>ステータス</label>
+      <select id="t-status">
+        <option value="todo">TODO</option>
+        <option value="doing">進行中</option>
+        <option value="done">完了</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeTaskModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveTask()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Data ──────────────────────────────────────────────
+  let projects = JSON.parse(localStorage.getItem('iniasu_projects') || '[]');
+  let tasks    = JSON.parse(localStorage.getItem('iniasu_tasks')    || '[]');
+  let editingProjectId = null;
+  let editingTaskId    = null;
+  let draggingTaskId   = null;
+
+  function save() {
+    localStorage.setItem('iniasu_projects', JSON.stringify(projects));
+    localStorage.setItem('iniasu_tasks',    JSON.stringify(tasks));
+  }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+  // ── Date ─────────────────────────────────────────────
+  const days = ['日','月','火','水','木','金','土'];
+  const now = new Date();
+  document.getElementById('today').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${days[now.getDay()]}）`;
+
+  // ── Tabs ─────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['projects','kanban'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-'+name).classList.add('active');
+  }
+
+  // ── Project render ────────────────────────────────────
+  const statusBadge = {
+    '提案中': 'badge-blue',
+    '進行中': 'badge-yellow',
+    '完了':   'badge-green',
+    '保留':   'badge-gray',
+  };
+
+  function renderProjects() {
+    const tbody = document.getElementById('project-table-body');
+    if (projects.length === 0) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">案件がありません。「＋ 新規案件」から追加してください。</td></tr>';
+    } else {
+      tbody.innerHTML = projects.map(p => `
+        <tr>
+          <td><strong>${esc(p.name)}</strong>${p.memo ? `<br><small style="color:var(--muted)">${esc(p.memo)}</small>` : ''}</td>
+          <td>${esc(p.client || '—')}</td>
+          <td><span class="badge ${statusBadge[p.status] || 'badge-gray'}">${esc(p.status)}</span></td>
+          <td>${p.amount ? '¥'+Number(p.amount).toLocaleString() : '—'}</td>
+          <td>${p.deadline || '—'}</td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-ghost btn-sm" onclick="editProject('${p.id}')">編集</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProject('${p.id}')">削除</button>
+          </td>
+        </tr>`).join('');
+    }
+    // stats
+    const counts = { '提案中': 0, '進行中': 0, '完了': 0 };
+    projects.forEach(p => { if (counts[p.status] !== undefined) counts[p.status]++; });
+    document.getElementById('project-stats').innerHTML = `
+      <div class="stat-card blue"><div class="stat-label">提案中</div><div class="stat-value">${counts['提案中']}</div></div>
+      <div class="stat-card yellow"><div class="stat-label">進行中</div><div class="stat-value">${counts['進行中']}</div></div>
+      <div class="stat-card green"><div class="stat-label">完了</div><div class="stat-value">${counts['完了']}</div></div>
+      <div class="stat-card"><div class="stat-label">合計</div><div class="stat-value">${projects.length}</div></div>`;
+  }
+
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  // ── Project CRUD ──────────────────────────────────────
+  function openProjectModal(id) {
+    editingProjectId = id || null;
+    const p = id ? projects.find(x => x.id === id) : null;
+    document.getElementById('project-modal-title').textContent = p ? '案件を編集' : '新規案件を追加';
+    document.getElementById('p-name').value     = p ? p.name     : '';
+    document.getElementById('p-client').value   = p ? p.client   : '';
+    document.getElementById('p-status').value   = p ? p.status   : '提案中';
+    document.getElementById('p-amount').value   = p ? p.amount   : '';
+    document.getElementById('p-deadline').value = p ? p.deadline : '';
+    document.getElementById('p-memo').value     = p ? p.memo     : '';
+    document.getElementById('project-modal').classList.add('open');
+    document.getElementById('p-name').focus();
+  }
+  function closeProjectModal() { document.getElementById('project-modal').classList.remove('open'); }
+  function editProject(id)     { openProjectModal(id); }
+
+  function saveProject() {
+    const name = document.getElementById('p-name').value.trim();
+    if (!name) { alert('案件名を入力してください'); return; }
+    const data = {
+      id:       editingProjectId || uid(),
+      name,
+      client:   document.getElementById('p-client').value.trim(),
+      status:   document.getElementById('p-status').value,
+      amount:   document.getElementById('p-amount').value,
+      deadline: document.getElementById('p-deadline').value,
+      memo:     document.getElementById('p-memo').value.trim(),
+    };
+    if (editingProjectId) {
+      projects = projects.map(p => p.id === editingProjectId ? data : p);
+    } else {
+      projects.push(data);
+    }
+    save(); renderProjects(); closeProjectModal();
+  }
+
+  function deleteProject(id) {
+    if (!confirm('この案件を削除しますか？')) return;
+    projects = projects.filter(p => p.id !== id);
+    save(); renderProjects();
+  }
+
+  // ── Kanban render ─────────────────────────────────────
+  const priorityLabel = { high: '高', mid: '中', low: '低' };
+  const priorityClass = { high: 'badge-red', mid: 'badge-yellow', low: 'badge-green' };
+
+  function renderKanban() {
+    ['todo','doing','done'].forEach(col => {
+      const colTasks = tasks.filter(t => t.status === col);
+      document.getElementById('count-'+col).textContent = colTasks.length;
+      document.getElementById('cards-'+col).innerHTML = colTasks.map(t => `
+        <div class="kanban-card" draggable="true"
+             ondragstart="onDragStart(event,'${t.id}')"
+             ondragend="onDragEnd(event)">
+          <div class="kanban-card-title">${esc(t.name)}</div>
+          <div class="kanban-card-meta">
+            <span><span class="priority-dot priority-${t.priority}"></span>${t.assignee || '未割当'}</span>
+            <span class="badge ${priorityClass[t.priority]}">${priorityLabel[t.priority]}</span>
+          </div>
+          ${t.project ? `<div style="font-size:12px;color:var(--muted);margin-top:6px">📁 ${esc(t.project)}</div>` : ''}
+          <div class="kanban-card-actions">
+            <button class="btn btn-ghost btn-sm" onclick="editTask('${t.id}')">編集</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">削除</button>
+          </div>
+        </div>`).join('');
+    });
+  }
+
+  // ── Task CRUD ─────────────────────────────────────────
+  function openTaskModal(id) {
+    editingTaskId = id || null;
+    const t = id ? tasks.find(x => x.id === id) : null;
+    document.getElementById('task-modal-title').textContent = t ? 'タスクを編集' : '新規タスクを追加';
+    document.getElementById('t-name').value     = t ? t.name     : '';
+    document.getElementById('t-assignee').value = t ? t.assignee : '';
+    document.getElementById('t-priority').value = t ? t.priority : 'mid';
+    document.getElementById('t-project').value  = t ? t.project  : '';
+    document.getElementById('t-status').value   = t ? t.status   : 'todo';
+    document.getElementById('task-modal').classList.add('open');
+    document.getElementById('t-name').focus();
+  }
+  function closeTaskModal() { document.getElementById('task-modal').classList.remove('open'); }
+  function editTask(id)     { openTaskModal(id); }
+
+  function saveTask() {
+    const name = document.getElementById('t-name').value.trim();
+    if (!name) { alert('タスク名を入力してください'); return; }
+    const data = {
+      id:       editingTaskId || uid(),
+      name,
+      assignee: document.getElementById('t-assignee').value.trim(),
+      priority: document.getElementById('t-priority').value,
+      project:  document.getElementById('t-project').value.trim(),
+      status:   document.getElementById('t-status').value,
+    };
+    if (editingTaskId) {
+      tasks = tasks.map(t => t.id === editingTaskId ? data : t);
+    } else {
+      tasks.push(data);
+    }
+    save(); renderKanban(); closeTaskModal();
+  }
+
+  function deleteTask(id) {
+    if (!confirm('このタスクを削除しますか？')) return;
+    tasks = tasks.filter(t => t.id !== id);
+    save(); renderKanban();
+  }
+
+  // ── Drag & Drop ───────────────────────────────────────
+  function onDragStart(e, id) {
+    draggingTaskId = id;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function onDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+  }
+  function onDragOver(e) {
+    e.preventDefault();
+    e.currentTarget.classList.add('drag-over');
+  }
+  function onDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+  function onDrop(e, col) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (!draggingTaskId) return;
+    tasks = tasks.map(t => t.id === draggingTaskId ? { ...t, status: col } : t);
+    draggingTaskId = null;
+    save(); renderKanban();
+  }
+
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => {
+    if (e.target === o) o.classList.remove('open');
+  }));
+
+  // ── Init ──────────────────────────────────────────────
+  renderProjects();
+  renderKanban();
+</script>
+</body>
+</html>
